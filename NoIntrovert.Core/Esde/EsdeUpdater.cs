@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace NoIntrovert.Core.Esde;
@@ -10,12 +11,13 @@ public sealed record EsdeUpdateResult(bool Downloaded, string Ref, string? Probl
 
 /// <summary>
 /// Keeps the ES-DE system list in step with ES-DE's latest release, in the
-/// style of <see cref="Dats.DatUpdater"/>: the GitLab releases API is asked
-/// with its last ETag, so an unchanged release costs one 304. Only a new
+/// style of <see cref="Dats.DatUpdater"/>: the GitLab tags API is asked
+/// with its last ETag, so an unchanged release costs one 304 (ES-DE's releases
+/// API refuses the public since November 2026; its tags are open). Only a new
 /// release leads to the commits API (has es_systems.xml changed since the
 /// list we have?), and only a new commit to a download.
 /// </summary>
-public sealed class EsdeUpdater(EsdeStore store, HttpMessageHandler? handler = null)
+public sealed partial class EsdeUpdater(EsdeStore store, HttpMessageHandler? handler = null)
 {
     public const string Project = "es-de/emulationstation-de";
     public const string SystemsPath = "resources/systems/unix/es_systems.xml";
@@ -72,16 +74,21 @@ public sealed class EsdeUpdater(EsdeStore store, HttpMessageHandler? handler = n
         }
     }
 
-    /// <summary>The latest release's tag: asked for with the last ETag, kept from last time on a 304.</summary>
+    /// <summary>A release's tag ("v3.5.0"), not an alpha or beta's ("v1.0.0-alpha").</summary>
+    [GeneratedRegex(@"^v(\d{1,6}(?:\.\d{1,6}){1,3})$", RegexOptions.CultureInvariant)]
+    private static partial Regex ReleaseTag();
+
+    /// <summary>The latest release's tag, the highest version: asked for with the last ETag, kept from last time on a 304.</summary>
     private static async Task<string> LatestReleaseAsync(HttpClient http, EsdeState state, CancellationToken token)
     {
-        using var response = await GetAsync(http, $"{Api}/releases?per_page=1", state.LatestRef is null ? null : state.ReleasesETag, token);
+        using var response = await GetAsync(http, $"{Api}/repository/tags?order_by=version&per_page=20", state.LatestRef is null ? null : state.TagsETag, token);
         if (response.StatusCode == HttpStatusCode.NotModified && state.LatestRef is { } known) return known;
         using var json = JsonDocument.Parse(await ReadAsync(response, token));
-        var tag = json.RootElement.EnumerateArray().Select(r => r.GetProperty("tag_name").GetString()).FirstOrDefault()
-                  ?? throw new HttpRequestException("GitLab listed no ES-DE releases");
+        var tag = json.RootElement.EnumerateArray().Select(t => ReleaseTag().Match(t.GetProperty("name").GetString() ?? ""))
+                      .Where(m => m.Success).MaxBy(m => Version.Parse(m.Groups[1].Value))?.Value
+                  ?? throw new HttpRequestException("GitLab listed no ES-DE release tags");
         state.LatestRef = tag;
-        state.ReleasesETag = response.Headers.ETag?.ToString();
+        state.TagsETag = response.Headers.ETag?.ToString();
         return tag;
     }
 

@@ -13,11 +13,14 @@ namespace NoIntrovert.Tests;
 internal sealed class FakeGitLab : HttpMessageHandler
 {
     public string Tag { get; set; } = "";
+
+    /// <summary>Tags listed before <see cref="Tag"/>, as GitLab lists a version's alpha before the version.</summary>
+    public string[] OtherTags { get; set; } = [];
     public string Commit { get; set; } = "";
     public string Xml { get; set; } = "";
 
     public bool Offline { get; set; }
-    public int Releases, Commits, NotModified, Downloads;
+    public int Commits, NotModified, Downloads;
 
     /// <summary>An es_systems.xml with these systems, as ES-DE writes it.</summary>
     public static string XmlOf(IEnumerable<NoIntrovert.Core.Esde.EsdeSystem> systems) =>
@@ -32,11 +35,8 @@ internal sealed class FakeGitLab : HttpMessageHandler
         var url = Uri.UnescapeDataString(request.RequestUri!.AbsolutePath);
         var query = Uri.UnescapeDataString(request.RequestUri.Query);
         const string api = "/api/v4/projects/es-de/emulationstation-de/";
-        if (url == api + "releases")
-        {
-            Releases++;
-            return Json(request, JsonSerializer.Serialize(new[] { new { tag_name = Tag, name = "Version " + Tag } }));
-        }
+        if (url == api + "releases") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden)); // as ES-DE's answers the public
+        if (url == api + "repository/tags") return Json(request, JsonSerializer.Serialize(OtherTags.Append(Tag).Select(t => new { name = t, release = (object?)null })));
         if (url == api + "repository/commits" && query.Contains("path=resources/systems/unix/es_systems.xml") && query.Contains("ref_name=" + Tag))
         {
             Commits++;

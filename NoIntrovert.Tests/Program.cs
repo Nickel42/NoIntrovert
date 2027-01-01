@@ -2969,6 +2969,21 @@ Test("Hashing: CRC32 and SHA-1 of the standard check string, and NES without its
                 ? null : $"{r.Problem}; downloads {gitlab.Downloads}; cached {list?.Ref} {list?.Commit}";
         });
 
+        Test("ES-DE systems: the highest version's tag is the latest release; an alpha, a beta or any other tag never is", () =>
+        {
+            gitlab.OtherTags = ["v98.1.0-alpha", "v98.1.0-beta2", "nightly", "v9.9.9"];
+            var r = CheckEsde();
+            if (r.Problem is not null || r.Ref != "v98.0.0") return $"{r.Problem}; {r.Ref}";
+            gitlab.Tag = "v98.10.0";
+            gitlab.OtherTags = ["v98.9.0", "v98.0.0"];
+            r = CheckEsde();
+            if (r.Problem is not null || r.Ref != "v98.10.0") return $"v98.10.0 beside v98.9.0: {r.Problem}; {r.Ref}";
+            gitlab.Tag = "nightly";
+            gitlab.OtherTags = [];
+            r = CheckEsde();
+            return r.Problem is not null && esdeStore.LoadList()?.Ref == "v98.10.0" ? null : $"no release tags: {r.Problem ?? "no problem"}; {r.Ref}";
+        });
+
         Test("ES-DE systems: a changed es_systems.xml is downloaded and cached with its release and commit (changed)", () =>
         {
             gitlab.Tag = "v99.0.0";
