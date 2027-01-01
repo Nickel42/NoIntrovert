@@ -45,7 +45,7 @@ public sealed class EsdeState
 {
     public DateTime? LastCheckedUtc { get; set; }
     public string? LatestRef { get; set; }
-    public string? ReleasesETag { get; set; }
+    public string? TagsETag { get; set; }
 
     /// <summary>The ETag of the commits listing for <see cref="CommitsRef"/>, and the commit it named.</summary>
     public string? CommitsETag { get; set; }
