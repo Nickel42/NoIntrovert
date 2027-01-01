@@ -3,7 +3,8 @@ namespace NoIntrovert.Core.Formats;
 /// <summary>
 /// What an archive holds, from its file list alone (nothing is unpacked):
 /// the formats of the files inside, by name, plus Wii U title and NUS
-/// folders by the files that mark them. Lets the tabs tell a zip with an
+/// folders by the files that mark them; only a PS3 game may need the start of a file
+/// inside looked at (<see cref="Ps3ArchivePeek"/>). Lets the tabs tell a zip with an
 /// ISO in it from a zip of cartridge ROMs.
 /// </summary>
 internal static class ArchivePeek
@@ -25,7 +26,10 @@ internal static class ArchivePeek
                 return known.Ids.Select(KnownFormats.ById).OfType<FormatInfo>().ToList();
             Known.TryRemove(archive, out _);
         }
-        return Members(archive) is { } members ? FormatsOf(members.Select(m => m.Name).ToList()) : null;
+        if (Members(archive) is not { } members) return null;
+        var found = FormatsOf(members.Select(m => m.Name).ToList());
+        if (!found.Any(KnownFormats.Ps3Contents.Contains)) found.AddRange(Ps3ArchivePeek.ByContent(archive, members));
+        return found;
     }
 
     // Member lists read this session, so the rules (FR-3) don't open an archive the scan just listed.
@@ -79,6 +83,7 @@ internal static class ArchivePeek
             name.Equals(tail, StringComparison.OrdinalIgnoreCase) || name.EndsWith("/" + tail, StringComparison.OrdinalIgnoreCase);
         if (names.Any(n => Ends(n, "code/app.xml") || Ends(n, "meta/meta.xml"))) found.Add(KnownFormats.WiiUFolder);
         if (names.Any(n => Ends(n, "title.tmd")) && names.Any(n => Ends(n, "title.tik"))) found.Add(KnownFormats.Nus);
+        found.AddRange(Ps3ArchivePeek.ByNames(names));
         return found.Distinct().ToList();
     }
 }

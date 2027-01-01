@@ -40,7 +40,7 @@ public sealed record TargetPlan(
 /// archive jobs, on the target your overrides resolve to (FR-12,
 /// <see cref="TargetOverrides"/>).
 /// </summary>
-public static class TargetResolver
+public static partial class TargetResolver
 {
     public static TargetPlan Resolve(FileSet set, AppSettings settings, string? root = null, Func<string, string?>? chdProbe = null)
     {
@@ -78,7 +78,8 @@ public static class TargetResolver
         // Switch packages convert between NSP, NSZ, XCI and XCZ through lib-nx-kit.
         if (id == "switch" && !isArchive) return Switch(system, set, ext, alternatives, settings);
         // PS3 discs become a decrypted ISO or a JB folder through lib-ps3-kit, with the disc's .dkey.
-        if (id == "playstation-3" && !isArchive) return PlayStation3(system, set, ext, settings);
+        // Packages (.pkg) are unpacked or made into an install disc, and an archive of either is unpacked on the way.
+        if (id == "playstation-3") return isArchive ? Ps3InArchive(system, set, contents, settings) : PlayStation3(system, set, ext, settings);
         // PS Vita packages: lib-psvita-kit unpacks them (with the zRIF), and the folder is zipped for Vita3K.
         if (set.Format == KnownFormats.VitaPkg) return VitaPackage(system, set, settings);
 
@@ -241,38 +242,6 @@ public static class TargetResolver
             return Plan(id, TargetStatus.Optimal, TargetChoice.Leave, "Optimal", alternatives);
         alternatives.Remove(wanted);
         return Plan(id, TargetStatus.Convert, wanted, $"Convert → {wantedExt}", alternatives);
-    }
-
-    /// <summary>
-    /// A PS3 disc that isn't in an archive. A Redump image (.iso, encrypted) becomes a decrypted ISO, the target,
-    /// which RPCS3 loads, or a JB folder (the disc's files); both need the disc's .dkey. A decrypted ISO is
-    /// optimal, or becomes a JB folder without a key. A JB folder is optimal when that's your target, and is made
-    /// into a decrypted ISO otherwise (no key needed: its files are decrypted already).
-    /// </summary>
-    private static TargetPlan PlayStation3(SystemInfo system, FileSet set, string ext, AppSettings settings)
-    {
-        var id = system.Id;
-        var (target, _) = TargetOverrides.Resolve(system, set, settings.TargetFormats);
-        if (target is null) return Plan(id, TargetStatus.LeftAsIs, TargetChoice.Leave, "Left as is (your setting)");
-        var folder = target.Container == TargetContainer.Folder;
-
-        if (set.Format == KnownFormats.Ps3Folder)
-            return folder
-                ? Plan(id, TargetStatus.Optimal, TargetChoice.Leave, "Optimal", [TargetChoice.Ps3Iso])
-                : Plan(id, TargetStatus.Convert, TargetChoice.Ps3Iso, "Convert → decrypted ISO");
-        if (ext != ".iso" || !File.Exists(set.Primary)) return Plan(id, TargetStatus.LeftAsIs, TargetChoice.Leave, $"Left as is ({(ext.Length > 0 ? ext : "not a disc image")})");
-
-        var state = NoIntrovert.Core.Ps3.Ps3Jobs.StateOf(set.Primary);
-        if (state is null) return Plan(id, TargetStatus.LeftAsIs, TargetChoice.Leave, "Left as is (not a PS3 disc image)");
-        var decrypted = state is LibPs3Kit.EncryptionState.Decrypted or LibPs3Kit.EncryptionState.NoEncryptedRegions;
-        var noKey = !decrypted && NoIntrovert.Core.Ps3.Ps3Jobs.KeyFileFor(set.Primary, settings) is null ? "; needs its .dkey" : "";
-        if (decrypted)
-            return folder
-                ? Plan(id, TargetStatus.Convert, TargetChoice.Ps3Folder, "Convert → JB folder")
-                : Plan(id, TargetStatus.Optimal, TargetChoice.Leave, "Optimal", [TargetChoice.Ps3Folder]);
-        return folder
-            ? Plan(id, TargetStatus.Convert, TargetChoice.Ps3Folder, $"Convert → JB folder (decrypted{noKey})", [TargetChoice.Ps3Iso])
-            : Plan(id, TargetStatus.Convert, TargetChoice.Ps3Iso, $"Convert → decrypted ISO{(noKey.Length > 0 ? " (needs its .dkey)" : "")}", [TargetChoice.Ps3Folder]);
     }
 
     /// <summary>

@@ -43,11 +43,11 @@ internal static class Ps3Tests
             var o = ConvertTargets.For(Set("Test Game (USA).iso"), new AppSettings());
             if (o.Plan.System != "playstation-3") return $"system {o.Plan.System}";
             if (o.Plan.Text != "Convert → decrypted ISO" || o.Default != TargetChoice.Ps3Iso) return $"{o.Plan.Text} ({o.Default})";
-            if (!o.Choices.SequenceEqual([TargetChoice.Ps3Iso, TargetChoice.Ps3Folder, TargetChoice.Leave])) return string.Join(", ", o.Choices);
+            if (!o.Choices.SequenceEqual([TargetChoice.Ps3Iso, TargetChoice.Ps3Folder, TargetChoice.Ps3FullIso, TargetChoice.Leave])) return string.Join(", ", o.Choices);
             var noKey = ConvertTargets.For(Set("No Key (USA).iso"), new AppSettings());
             if (noKey.Plan.Text != "Convert → decrypted ISO (needs its .dkey)") return $"no key: {noKey.Plan.Text}";
             var done = ConvertTargets.For(Set("Decrypted (USA).iso"), new AppSettings());
-            if (done.Plan.Status != TargetStatus.Optimal || !done.Choices.SequenceEqual([TargetChoice.Ps3Folder, TargetChoice.Leave]))
+            if (done.Plan.Status != TargetStatus.Optimal || !done.Choices.SequenceEqual([TargetChoice.Ps3Folder, TargetChoice.Ps3FullIso, TargetChoice.Leave]))
                 return $"decrypted: {done.Plan.Text}, {string.Join(", ", done.Choices)}";
             var s = new AppSettings();
             s.TargetFormats.Overrides.Add(new TargetOverride("playstation-3", null, "folder"));
@@ -99,7 +99,7 @@ internal static class Ps3Tests
             var set = FormatRegistry.Default.Identify(game)!;
             var o = ConvertTargets.For(set, new AppSettings());
             if (o.Plan.Text != "Convert → decrypted ISO" || o.Default != TargetChoice.Ps3Iso) return $"{o.Plan.Text} ({o.Default})";
-            if (!o.Choices.SequenceEqual([TargetChoice.Ps3Iso, TargetChoice.Leave])) return string.Join(", ", o.Choices);
+            if (!o.Choices.SequenceEqual([TargetChoice.Ps3Iso, TargetChoice.Ps3FullIso, TargetChoice.Leave])) return string.Join(", ", o.Choices);
             var s = new AppSettings();
             s.TargetFormats.Overrides.Add(new TargetOverride("playstation-3", null, "folder"));
             var keep = ConvertTargets.For(set, s);
@@ -154,6 +154,9 @@ internal static class Ps3Tests
             if (left.Length != 1) return string.Join(", ", left.Select(Path.GetFileName));
             return NoIntrovert.Core.Dats.OriginalHashes.Default.Get(P("Swap (USA).iso"))?.Files.FirstOrDefault()?.Sha1 == dump.Sha1 ? null : "the Redump hashes weren't kept";
         });
+
+        MakeEncrypted("For archives", withKey: false);
+        Ps3PackageTests.Run(test, dir, log, runJob, plain, File.ReadAllBytes(P("For archives.iso")), KeyHex);
     }
 
     /// <summary>

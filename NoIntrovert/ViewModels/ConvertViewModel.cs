@@ -150,14 +150,25 @@ public partial class ConvertViewModel : BatchTabViewModel
 
     private void OnItemChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(JobItemViewModel.PresetChoice) or nameof(JobItemViewModel.CustomValues)) _panel.Request();
+        if (e.PropertyName is nameof(JobItemViewModel.PresetChoice) or nameof(JobItemViewModel.CustomValues) or nameof(JobItemViewModel.AddOns)) _panel.Request();
         // A row switched to or from Leave as is changes how many originals the run button says it replaces.
         if (e.PropertyName is nameof(JobItemViewModel.Target) && IsReplacing) RequestRunLabel();
     }
 
-    /// <summary>A row on Leave as is makes no new file, so its original stays even with Replace the originals.</summary>
+    /// <summary>A row on Leave as is makes no new file, so its original stays even with Replace the originals; a PS3 disc stays when its add-ons go into a new ISO.</summary>
     protected override bool WouldReplace(JobItemViewModel row) =>
-        base.WouldReplace(row) && (row.Target?.Kind ?? TargetKind.Leave) != TargetKind.Leave;
+        base.WouldReplace(row) && (row.Target?.Kind ?? TargetKind.Leave) is not (TargetKind.Leave or TargetKind.Ps3FullIso);
+
+    /// <summary>Opens the PS3 picker for <paramref name="row"/>; what's chosen goes on the row, which then makes that ISO.</summary>
+    internal async Task ChoosePs3AddOnsAsync(JobItemViewModel row)
+    {
+        var picker = new Ps3AddOnsViewModel(row.Path, Settings.Snapshot(), Dialogs, row.AddOns);
+        await Dialogs.ChoosePs3AddOnsAsync(picker);
+        if (picker.Result is not { } chosen) return;
+        row.AddOns = chosen;
+        if (row.PresetOptions.FirstOrDefault(i => i.IsPreset && i.IsEnabled && i.Preset!.Target == TargetKind.Ps3FullIso && !i.Preset.IsCustom) is { } preset)
+            row.PresetChoice = preset;
+    }
 
     // ---- Running: the planner turns rows and targets into queue jobs ----
 
@@ -166,7 +177,7 @@ public partial class ConvertViewModel : BatchTabViewModel
         // Each row runs with its own preset's values (its Custom values when it's on Custom). Whether new files are
         // checked is Settings' choice, except in Custom and saved presets, which carry the user's own.
         var rows = pending.Select(i => new PlanInput(i.Path, i.Target?.Kind ?? TargetKind.Leave, i.SizeBytes, i.Values,
-            OwnChecks: i.Preset is { IsCustom: true } or { IsSaved: true })).ToList();
+            OwnChecks: i.Preset is { IsCustom: true } or { IsSaved: true }, AddOns: i.AddOns)).ToList();
         _plan = ConvertPlanner.Plan(rows, RunSettings(), Log);
         if (_plan.Error is { } error)
         {

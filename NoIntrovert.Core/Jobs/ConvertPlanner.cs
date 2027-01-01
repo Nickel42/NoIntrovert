@@ -11,9 +11,11 @@ namespace NoIntrovert.Core.Jobs;
 /// action's preset (<see cref="ActionPresets"/>), as Organize does.
 /// <paramref name="OwnChecks"/>: the values' Verify and Test settings are the
 /// user's own (Custom or a saved preset); otherwise Settings › "Check each file
-/// after converting" decides, as presets don't.
+/// after converting" decides, as presets don't. <paramref name="AddOns"/>: the updates, DLC and mods chosen for a PS3
+/// disc (<see cref="TargetKind.Ps3FullIso"/>); without them, those found beside it go in.
 /// </summary>
-public sealed record PlanInput(string Path, TargetKind Target, long Size = 0, PresetValues? Preset = null, bool OwnChecks = false);
+public sealed record PlanInput(string Path, TargetKind Target, long Size = 0, PresetValues? Preset = null, bool OwnChecks = false,
+    Ps3.Ps3AddOnSet? AddOns = null);
 
 /// <summary>One queue job: the rows it covers (indexes into the inputs) and its work.</summary>
 public sealed record PlannedJob(string Name, IReadOnlyList<int> Rows, long Cost, JobWork Work);
@@ -98,6 +100,21 @@ public static class ConvertPlanner
                     // Original Xbox discs: lib-xiso-kit makes and checks them.
                     var xbox = row.Target;
                     jobs.Add(new(name, [i], row.Size, c => Xbox.XboxJobs.Convert(c.WithSettings(With(c.Settings, at)), path, xbox)));
+                    break;
+                case TargetKind.Ps3Iso or TargetKind.Ps3Folder or TargetKind.Ps3FullIso or TargetKind.Ps3PkgFolder or TargetKind.Ps3PkgIso
+                    when KnownFormats.Archives.Any(f => f.HasExtension(path)):
+                    // A PS3 game in an archive: unpacked, then converted like one outside it.
+                    var packed = row.Target;
+                    jobs.Add(new(name, [i], row.Size, c => Ps3.Ps3ArchiveJobs.Convert(c.WithSettings(With(c.Settings, at)), path, packed)));
+                    break;
+                case TargetKind.Ps3PkgFolder or TargetKind.Ps3PkgIso:
+                    // PS3 packages: lib-ps3-kit unpacks them, or puts a game's on an install disc.
+                    var pkg = row.Target;
+                    jobs.Add(new(name, [i], row.Size, c => Ps3.Ps3PackageJobs.Convert(c.WithSettings(With(c.Settings, at)), path, pkg)));
+                    break;
+                case TargetKind.Ps3FullIso:
+                    // A PS3 disc and its updates, DLC and mods in one ISO. The disc always stays.
+                    jobs.Add(new(name, [i], row.Size, c => Ps3.Ps3AddOnJobs.Build(c.WithSettings(With(c.Settings, at)), path, row.AddOns)));
                     break;
                 case TargetKind.Ps3Iso or TargetKind.Ps3Folder:
                     // PS3 discs: lib-ps3-kit decrypts them with their .dkey and checks the result.
@@ -344,6 +361,6 @@ public static class ConvertPlanner
         s.Output.ReplacesOriginals && target is TargetKind.Chd or TargetKind.Rvz or TargetKind.Wua
             or TargetKind.SevenZip or TargetKind.Zip or TargetKind.Files or TargetKind.Cci or TargetKind.Zcci
             or TargetKind.Nsz or TargetKind.Xcz or TargetKind.Nsp or TargetKind.Xci or TargetKind.Xiso or TargetKind.XboxCci or TargetKind.Zar
-            or TargetKind.Ps3Iso or TargetKind.Ps3Folder
+            or TargetKind.Ps3Iso or TargetKind.Ps3Folder or TargetKind.Ps3PkgFolder or TargetKind.Ps3PkgIso
             or TargetKind.Cso or TargetKind.Zso;
 }

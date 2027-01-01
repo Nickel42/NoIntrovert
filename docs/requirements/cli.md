@@ -186,7 +186,7 @@ becomes and *how*.
 |---|---|
 | `-p`, `--preset <id>` | For every file the preset fits: `noi convert . -p rvz-smallest` |
 | `-p`, `--preset <system>=<id>` | For one system only (repeatable): `-p ps2=zso-opl -p gc=iso-loaders` |
-| `-t`, `--to <format>` | Just the format, with its standard preset: `chd`, `rvz`, `iso`, `cue`, `gdi`, `img`, `wua`, `cci`, `zcci`, `nsz`, `xcz`, `nsp`, `xiso`, `xbox-cci`, `zar`, `ps3-iso`, `ps3-folder`, `cso`, `zso`, `7z`, `zip`, `unpack` |
+| `-t`, `--to <format>` | Just the format, with its standard preset: `chd`, `rvz`, `iso`, `cue`, `gdi`, `img`, `wua`, `cci`, `zcci`, `nsz`, `xcz`, `nsp`, `xiso`, `xbox-cci`, `zar`, `ps3-iso`, `ps3-folder`, `ps3-full` (a PS3 disc with the updates and DLC found beside it), `cso`, `zso`, `7z`, `zip`, `unpack` |
 | `--keep <system>` | Leave these systems as they are (repeatable) |
 
 Files a preset doesn't fit (a `--to rvz` given a PS1 disc) are listed as skipped, never forced. `--to`

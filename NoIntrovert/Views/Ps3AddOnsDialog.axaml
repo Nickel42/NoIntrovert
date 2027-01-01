@@ -1,0 +1,64 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:NoIntrovert.ViewModels"
+        x:Class="NoIntrovert.Views.Ps3AddOnsDialog"
+        x:DataType="vm:Ps3AddOnsViewModel"
+        Title="Updates, DLC and mods" Width="640">
+    <Window.Styles>
+        <Style Selector="Border.divider">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource PanelBorder}" />
+        </Style>
+    </Window.Styles>
+    <StackPanel Margin="22" Spacing="12">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Choose what goes into the ISO" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Game}" Foreground="{DynamicResource SubtleText}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+
+        <Border Classes="divider" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}" AutomationProperties.Name="Reading the disc" />
+        <TextBlock IsVisible="{Binding IsEmpty}" Classes="hint" TextWrapping="Wrap"
+                   Text="No updates or DLC for this game were found beside the disc. Add them below." />
+        <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="AddOns" ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:Ps3AddOnRow">
+                        <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanChoose}" Margin="0,4" Padding="8,0,0,0"
+                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  AutomationProperties.Name="{Binding Spoken}" ToolTip.Tip="{Binding Path}">
+                            <Grid ColumnDefinitions="96,*">
+                                <TextBlock Text="{Binding Kind}" FontWeight="SemiBold" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="hint" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="hint" Text="{Binding Warning}" IsVisible="{Binding HasWarning}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </CheckBox>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" FontWeight="SemiBold"
+                   IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="tool" Content="Add updates or DLC…" Command="{Binding AddPackagesCommand}" />
+            <Button Classes="tool" Content="Add a mod folder…" Command="{Binding AddModCommand}" />
+        </StackPanel>
+
+        <Border Classes="divider" />
+        <TextBlock Classes="hint" Text="{Binding LockNote}" TextWrapping="Wrap"
+                   IsVisible="{Binding LockNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="hint" IsVisible="{Binding ShowsLicenseNote}" TextWrapping="Wrap"
+                   Text="Licenses (.rap) can't go in the ISO. Those found are copied beside it: import them with RPCS3's File menu." />
+
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" />
+                <Button x:Name="AcceptButton" Classes="primary" Content="Use these" IsDefault="True" Command="{Binding AcceptCommand}" />
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+    </StackPanel>
+</Window>

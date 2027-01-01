@@ -70,7 +70,7 @@ public sealed partial class PresetSettingsViewModel : ViewModelBase
     public bool IsSwitchCompressed => Values.Target is TargetKind.Nsz or TargetKind.Xcz;
     public bool HasNothingToSet => Values.Target is TargetKind.Iso or TargetKind.Wua or TargetKind.Cci or TargetKind.Zcci
         or TargetKind.Nsp or TargetKind.Xci or TargetKind.Xiso or TargetKind.XboxCci or TargetKind.Zar
-        or TargetKind.Ps3Iso or TargetKind.Ps3Folder
+        or TargetKind.Ps3Iso or TargetKind.Ps3Folder or TargetKind.Ps3FullIso or TargetKind.Ps3PkgFolder or TargetKind.Ps3PkgIso
         or TargetKind.Cso or TargetKind.Zso;
     public bool UsesZstandard => Values.UsesZstandard;
 

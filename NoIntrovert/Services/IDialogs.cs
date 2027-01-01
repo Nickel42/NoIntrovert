@@ -18,6 +18,9 @@ public interface IDialogs
     /// </summary>
     Task RevealAsync(IReadOnlyList<string> paths) => FileReveal.RevealAsync(paths, OpenFolderAsync);
 
+    /// <summary>Shows the PS3 picker until it's closed; its Result says what was chosen, if anything.</summary>
+    Task ChoosePs3AddOnsAsync(ViewModels.Ps3AddOnsViewModel picker) => Task.CompletedTask;
+
     /// <summary>
     /// Asks a yes/no question; true when the user picks <paramref name="yes"/>.
     /// With <paramref name="destructive"/>, <paramref name="no"/> is the default

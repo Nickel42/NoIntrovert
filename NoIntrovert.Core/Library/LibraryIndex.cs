@@ -98,8 +98,11 @@ public sealed record Game(string Key, string Title, string? System, IReadOnlyLis
 /// <summary>Everything the Library knows: the items found in its folders, saved between runs.</summary>
 public sealed class LibraryIndex
 {
-    /// <summary>2: systems are registry ids, and each item has its target-format status.</summary>
-    public const int CurrentSchema = 2;
+    /// <summary>
+    /// 2: systems are registry ids, and each item has its target-format status. 3: archives are looked into for PS3
+    /// games, so what an older index remembers of them is out of date.
+    /// </summary>
+    public const int CurrentSchema = 3;
 
     public int SchemaVersion { get; set; } = CurrentSchema;
     public DateTime ScannedUtc { get; set; }

@@ -59,6 +59,13 @@ if (args.Contains("--layout"))
     goto Summary;
 }
 
+// --ps3: only the PS3 tests, which need no discs.
+if (args.Contains("--ps3"))
+{
+    Ps3Tests.Run(Test, Dir, log, (work, configure) => RunJob(work, configure));
+    goto Summary;
+}
+
 string Rom(params string[] parts) => Path.Combine([roms, .. parts]);
 var crashBin = Rom("PS1", "Crash Bandicoot (USA)", "Crash Bandicoot (USA).bin");
 var roarAudio = Rom("PS1", "Bloody Roar (USA)", "Bloody Roar (USA) (Track 2).bin");

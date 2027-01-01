@@ -42,7 +42,7 @@ public static class ConvertPipeline
         new("wua", TargetKind.Wua), new("cci", TargetKind.Cci), new("zcci", TargetKind.Zcci),
         new("nsz", TargetKind.Nsz), new("xcz", TargetKind.Xcz), new("nsp", TargetKind.Nsp), new("xci", TargetKind.Xci),
         new("xiso", TargetKind.Xiso), new("xbox-cci", TargetKind.XboxCci), new("zar", TargetKind.Zar),
-        new("ps3-iso", TargetKind.Ps3Iso), new("ps3-folder", TargetKind.Ps3Folder), new("jb", TargetKind.Ps3Folder),
+        new("ps3-iso", TargetKind.Ps3Iso), new("ps3-folder", TargetKind.Ps3Folder), new("jb", TargetKind.Ps3Folder), new("ps3-full", TargetKind.Ps3FullIso),
         new("cso", TargetKind.Cso), new("zso", TargetKind.Zso),
         new("7z", TargetKind.SevenZip), new("zip", TargetKind.Zip), new("unpack", TargetKind.Files), new("files", TargetKind.Files),
         new("leave", TargetKind.Leave),
@@ -135,7 +135,9 @@ public static class ConvertPipeline
         if (available.Contains(to.Kind)) return to.Kind;
         TargetKind[] alternatives = to.Word.ToLowerInvariant() switch
         {
-            "iso" => [TargetKind.DiscImage, TargetKind.Ps3Iso, TargetKind.Xiso],
+            "iso" => [TargetKind.DiscImage, TargetKind.Ps3Iso, TargetKind.Xiso, TargetKind.Ps3PkgIso],
+            "ps3-iso" => [TargetKind.Ps3PkgIso],
+            "ps3-folder" => [TargetKind.Ps3PkgFolder],
             "cci" => [TargetKind.XboxCci],
             "nsp" => [TargetKind.Nsp],
             _ => [],

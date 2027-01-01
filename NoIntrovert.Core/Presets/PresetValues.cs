@@ -126,7 +126,7 @@ public sealed record PresetValues
         TargetKind.Xiso => ".iso",
         TargetKind.XboxCci => ".cci",
         TargetKind.Zar => ".zar",
-        TargetKind.Ps3Iso => ".iso",
+        TargetKind.Ps3Iso or TargetKind.Ps3FullIso or TargetKind.Ps3PkgIso => ".iso",
         TargetKind.Cso => ".cso",
         TargetKind.Zso => ".zso",
         TargetKind.SevenZip => ".7z",

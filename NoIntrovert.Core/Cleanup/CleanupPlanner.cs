@@ -356,7 +356,8 @@ public static partial class CleanupPlanner
 
     /// <summary>The games that are folders and stay folders: Wii U NUS titles and title folders, PS3 games.</summary>
     public static bool IsFolderGame(LibraryItem item) =>
-        item.FormatId == KnownFormats.Nus.Id || item.FormatId == KnownFormats.WiiUFolder.Id || item.FormatId == KnownFormats.Ps3Folder.Id;
+        item.FormatId == KnownFormats.Nus.Id || item.FormatId == KnownFormats.WiiUFolder.Id || item.FormatId == KnownFormats.Ps3Folder.Id
+        || item.FormatId == KnownFormats.Ps3Installed.Id;
 
     /// <summary>A folder game's name in its system folder: as it is, except that a PS3 game gets the .ps3 ES-DE needs.</summary>
     private static string FolderGameName(LibraryItem item)
