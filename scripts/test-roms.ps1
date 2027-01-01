@@ -174,11 +174,11 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 function Split-List([string[]] $Values) {
     @($Values | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
 }
-$Tests = Split-List $Tests
-$PresetIds = Split-List $PresetIds
-$Formats = Split-List $Formats
-$Include = Split-List $Include
-$Exclude = Split-List $Exclude
+$Tests = @(Split-List $Tests)
+$PresetIds = @(Split-List $PresetIds)
+$Formats = @(Split-List $Formats)
+$Include = @(Split-List $Include)
+$Exclude = @(Split-List $Exclude)
 if ($Tests -contains 'all') { $Tests = $TestOrder }
 foreach ($t in $Tests) {
     if ($TestOrder -notcontains $t) { throw "Unknown test '$t'. Choose from: $($TestOrder -join ', '), all." }
@@ -681,7 +681,7 @@ function Get-BaselineCsv {
 }
 
 function Write-Reports {
-    $all = @($Rows)
+    $all = $Rows.ToArray()
     if ($all.Count -eq 0) { return @() }
 
     # matrix.csv: one row per game, one column per test (and preset).
@@ -728,7 +728,7 @@ function Write-Reports {
         $null = $sb.AppendLine(('{0,-16}' -f $t.Name) + ($cells -join ''))
     }
     $null = $sb.AppendLine('')
-    $null = $sb.AppendLine("Games: $(@($all | Group-Object Game).Count)   noi calls: $($all.Count)   time: $([math]::Round((($all | Where-Object { $_.Seconds -ne '' } | Measure-Object -Property Seconds -Sum).Sum) / 60, 1)) min")
+    $null = $sb.AppendLine("Games: $(@($all | Group-Object Game).Count)   noi calls: $($all.Count)   time: $([math]::Round((($all | Where-Object { "$($_.Seconds)" -ne '' } | Measure-Object -Property Seconds -Sum).Sum) / 60, 1)) min")
     if ($basePath) {
         $null = $sb.AppendLine('')
         $null = $sb.AppendLine("Against $basePath : $(@($changes | Where-Object Change -eq 'better').Count) better, $(@($changes | Where-Object Change -eq 'WORSE').Count) worse, $(@($changes | Where-Object Change -eq 'changed').Count) changed, $(@($changes | Where-Object Change -eq 'new').Count) new")
