@@ -37,6 +37,18 @@ public static class KnownFormats
     /// <summary>A decrypted PS3 disc game as a folder (PS3_GAME/PARAM.SFO), named "Game.ps3" for ES-DE.</summary>
     public static readonly FormatInfo Ps3Folder = new("ps3-folder", "PS3 game folder");
 
+    /// <summary>A PS3 package: a PSN game, an update or DLC, told from PSP and PS Vita ones by its header (lib-ps3-kit).</summary>
+    public static readonly FormatInfo Ps3Pkg = new("ps3-pkg", "PS3 package (.pkg)", ".pkg");
+
+    /// <summary>A PS3 game as it's installed on the hard drive (PARAM.SFO and USRDIR), which is what a .pkg unpacks to.</summary>
+    public static readonly FormatInfo Ps3Installed = new("ps3-installed", "PS3 installed game folder");
+
+    /// <summary>A PS3 disc image seen inside an archive (outside one it's an .iso like any other).</summary>
+    public static readonly FormatInfo Ps3Disc = new("ps3-disc", "PS3 disc image");
+
+    /// <summary>What makes an archive a PS3 game's.</summary>
+    public static readonly IReadOnlyList<FormatInfo> Ps3Contents = [Ps3Folder, Ps3Disc, Ps3Pkg];
+
     /// <summary>
     /// An Xbox 360 package (CON, LIVE or PIRS): an XBLA game, DLC, a title update or a Games on Demand header. Such
     /// files usually have no extension (they're named by content ID), so they're told by their first bytes.
@@ -65,11 +77,11 @@ public static class KnownFormats
     /// <summary>
     /// A disc input for Convert. An archive counts when it holds one, or when
     /// its list couldn't be read (the job then says what's wrong), but not
-    /// when it holds a Wii U title, whose files can look like disc images.
+    /// when it holds a Wii U title or a PS3 disc's folder, whose files can look like disc images.
     /// </summary>
     public static bool TakesDisc(FileSet set) =>
         DiscInputs.Contains(set.Format) && (!Archives.Contains(set.Format) || set.Inside is null
-            || (set.Holds(DiscInputs) && !set.Holds([WiiUFolder, Nus])));
+            || (set.Holds(DiscInputs) && !set.Holds([WiiUFolder, Nus, Ps3Folder, Ps3Pkg])));
 
     /// <summary>A Wii U input, or a zip/7z/tar holding a Wii U game.</summary>
     public static bool TakesWiiU(FileSet set) =>
@@ -82,7 +94,7 @@ public static class KnownFormats
     public static FormatInfo? ById(string id) => AllById.GetValueOrDefault(id);
 
     private static readonly Dictionary<string, FormatInfo> AllById =
-        ((FormatInfo[])[.. ByNameFormats, SplitFile, WiiUFolder, Nus, VitaFolder, VitaPkg, XboxPackage, ConvertTargets.OtherFile, ConvertTargets.PackedFolder])
+        ((FormatInfo[])[.. ByNameFormats, SplitFile, WiiUFolder, Nus, VitaFolder, VitaPkg, Ps3Folder, Ps3Pkg, Ps3Installed, Ps3Disc, XboxPackage, ConvertTargets.OtherFile, ConvertTargets.PackedFolder])
             .GroupBy(f => f.Id).ToDictionary(g => g.Key, g => g.First());
 
     /// <summary>The format a file name says, without looking at the file (it may be inside an archive).</summary>
@@ -238,12 +250,18 @@ public sealed class VitaHandler() : ExtensionHandler("vita", 400, [KnownFormats.
     }
 }
 
-/// <summary>PS3 games as decrypted disc folders: claimed whole, never looked inside.</summary>
-public sealed class Ps3Handler() : ExtensionHandler("ps3", 400, [KnownFormats.Ps3Folder])
+/// <summary>
+/// PS3 games as decrypted disc folders or installed ones (claimed whole, never looked inside), and PS3 .pkg files,
+/// opened to tell them from PSP and PS Vita ones.
+/// </summary>
+public sealed class Ps3Handler() : ExtensionHandler("ps3", 400, [KnownFormats.Ps3Folder, KnownFormats.Ps3Installed, KnownFormats.Ps3Pkg])
 {
-    public override FormatInfo? Recognize(string file) => null;
+    public override FormatInfo? Recognize(string file) =>
+        KnownFormats.Ps3Pkg.HasExtension(file) && LibPs3Kit.Ps3Pkg.IsPs3Package(file) ? KnownFormats.Ps3Pkg : null;
 
-    public override FormatInfo? RecognizeFolder(string folder) => IsGameFolder(folder) ? KnownFormats.Ps3Folder : null;
+    public override FormatInfo? RecognizeFolder(string folder) =>
+        IsGameFolder(folder) ? KnownFormats.Ps3Folder
+        : File.Exists(Path.Combine(folder, "PARAM.SFO")) && Directory.Exists(Path.Combine(folder, "USRDIR")) ? KnownFormats.Ps3Installed : null;
 
     /// <summary>A disc game's folder: PS3_GAME/PARAM.SFO or PS3_DISC.SFB inside it.</summary>
     public static bool IsGameFolder(string folder) =>
@@ -251,7 +269,7 @@ public sealed class Ps3Handler() : ExtensionHandler("ps3", 400, [KnownFormats.Ps
 
     public override IEnumerable<FileSet> Claim(ScanSet set)
     {
-        var claimed = new List<FileSet>();
+        var claimed = base.Claim(set).ToList();
         foreach (var folder in set.UnclaimedFolders.ToList())
         {
             if (RecognizeFolder(folder) is not { } format) continue;

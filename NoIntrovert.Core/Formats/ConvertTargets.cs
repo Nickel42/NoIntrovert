@@ -35,6 +35,12 @@ public enum TargetKind
     Ps3Iso,
     /// <summary>A PS3 disc's files as a JB folder (PS3_DISC.SFB, PS3_GAME/…), by lib-ps3-kit with its .dkey.</summary>
     Ps3Folder,
+    /// <summary>A PS3 disc with its game's updates, DLC and mods in one decrypted ISO, by lib-ps3-kit; RPCS3 installs the packages on the first boot.</summary>
+    Ps3FullIso,
+    /// <summary>A PS3 package (.pkg) unpacked to the folder it would install to, by lib-ps3-kit.</summary>
+    Ps3PkgFolder,
+    /// <summary>A PS3 game's package on an install disc (.iso), which RPCS3 installs when it's booted, by lib-ps3-kit.</summary>
+    Ps3PkgIso,
     /// <summary>A PSP or PS2 disc as a CSO (deflate blocks), for a real PSP, Adrenaline and PPSSPP.</summary>
     Cso,
     /// <summary>A PS2 (or PSP) disc as a ZSO (LZ4 blocks), for OPL on a real PS2 and PCSX2.</summary>
@@ -67,6 +73,9 @@ public sealed record TargetChoice(TargetKind Kind, string Label)
     public static readonly TargetChoice Zar = new(TargetKind.Zar, ".zar (Xenia Canary)");
     public static readonly TargetChoice Ps3Iso = new(TargetKind.Ps3Iso, "Decrypted ISO");
     public static readonly TargetChoice Ps3Folder = new(TargetKind.Ps3Folder, "JB folder");
+    public static readonly TargetChoice Ps3FullIso = new(TargetKind.Ps3FullIso, "ISO with updates & DLC");
+    public static readonly TargetChoice Ps3PkgFolder = new(TargetKind.Ps3PkgFolder, "Game folder");
+    public static readonly TargetChoice Ps3PkgIso = new(TargetKind.Ps3PkgIso, "Install disc (.iso)");
     public static readonly TargetChoice Cso = new(TargetKind.Cso, "CSO");
     public static readonly TargetChoice Zso = new(TargetKind.Zso, "ZSO");
     public static readonly TargetChoice SevenZip = new(TargetKind.SevenZip, "7z");

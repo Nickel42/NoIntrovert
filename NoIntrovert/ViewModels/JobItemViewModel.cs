@@ -193,6 +193,9 @@ public partial class JobItemViewModel : ViewModelBase, IJobReport
         var p => p.Values,
     };
 
+    /// <summary>The updates, DLC and mods chosen for a PS3 disc; null takes those found beside it.</summary>
+    [ObservableProperty] public partial Core.Ps3.Ps3AddOnSet? AddOns { get; set; }
+
     /// <summary>The first preset this file can be converted with (Custom starts from it when the row was left as is).</summary>
     private PresetListItem? FirstConvertible() =>
         PresetOptions.FirstOrDefault(i => i.IsPreset && i.IsEnabled && i.Preset!.Kind is PresetKind.Standard or PresetKind.Saved);

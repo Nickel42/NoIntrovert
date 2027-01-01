@@ -278,6 +278,25 @@ the same name, or put them all in the folder set in Settings › Keys. A wrong
 key is caught before anything is written, every result is re-read and
 checked, and the Redump hashes are kept so Verify still recognizes the
 game (a decrypted ISO re-encrypted with its key is the Redump image again).
+
+A PS3 `.pkg` works too. A PSN game is unpacked to the folder it installs to
+(`NPUB30000/`), or, with the "ISO · Install disc" preset, put on an ISO that
+RPCS3 installs it from when booted: a PSN game can't run off a disc itself. An
+update or DLC is left for its game's ISO (below), or unpacked if you choose
+that. A `.zip` or `.7z` holding a PS3 game is recognised whether it holds a
+disc's folder, a disc image (its `.dkey` inside or beside the archive), or
+`.pkg` and `.rap` files, and is converted like the game outside it.
+
+To have a disc game's updates, DLC and mods in one file, select it on Convert
+and press "Choose updates, DLC and mods…": matching packages near the disc are
+listed, and others can be added. The packages go into the new ISO untouched,
+and RPCS3 installs them the first time it boots it; a mod's files replace the
+disc's own. The disc you started from always stays. Two things to know: RPCS3
+looks only on a game's first boot, so if you've played it before, delete the
+file the picker names (`dev_hdd0/game/＄locks/…`) first; and `.rap` licenses
+can't go in an ISO, so they're copied beside it for you to import. This is for
+RPCS3; it hasn't been tried on a console.
+
 All of the PS3 code is lib-ps3-kit, a managed .NET library in its own
 repository ([Nickel42/lib-ps3-kit](https://github.com/Nickel42/lib-ps3-kit)),
 checked out as a git submodule in `native/lib-ps3-kit`. The tests use a
@@ -311,7 +330,7 @@ beside it, or `… [DLC].zip` and `… [Update v01.00].zip` for DLC and updates.
 A `.pkg` is decrypted and unpacked as a NoNpDrm folder first; the package keys
 are built in. Games and DLC also need their zRIF license, from a `.zrif` file
 next to the `.pkg` or a list of zRIFs (such as NoPayStation's TSV) chosen in
-Settings › Keys. PlayStation Mobile, PS3 and PSP packages are left alone.
+Settings › Keys. PlayStation Mobile and PSP packages are left alone.
 
 The Vita code is lib-psvita-kit, a managed .NET library in its own repository
 ([Nickel42/lib-psvita-kit](https://github.com/Nickel42/lib-psvita-kit)),

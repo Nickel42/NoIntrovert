@@ -150,8 +150,32 @@ public sealed partial class SidePanelViewModel : ViewModelBase
         return needs;
     }
 
+    /// <summary>The focused row is a PS3 disc (not one in an archive): its updates, DLC and mods can be chosen.</summary>
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ChoosePs3AddOnsCommand))]
+    public partial bool ShowsPs3AddOns { get; private set; }
+
+    [ObservableProperty] public partial string Ps3AddOnsText { get; private set; } = "";
+
+    [RelayCommand(CanExecute = nameof(ShowsPs3AddOns))]
+    private Task ChoosePs3AddOns() =>
+        _page is ConvertViewModel page && page.FocusedItem is { } row ? page.ChoosePs3AddOnsAsync(row) : Task.CompletedTask;
+
+    private void RefreshPs3AddOns()
+    {
+        var row = _page.FocusedItem;
+        ShowsPs3AddOns = row is not null && row.Offers(TargetKind.Ps3FullIso) && !KnownFormats.Archives.Any(f => f.HasExtension(row.Path));
+        Ps3AddOnsText = row switch
+        {
+            { Target.Kind: TargetKind.Ps3FullIso, AddOns: { } a } =>
+                $"{Words.Count(a.Packages.Count, "package")}{(a.Mods.Count > 0 ? $" and {Words.Count(a.Mods.Count, "mod")}" : "")} chosen. Convert puts them in a new ISO; the disc stays.",
+            { Target.Kind: TargetKind.Ps3FullIso } => "Convert adds the updates and DLC found beside the disc. Choose them to change that, or to add mods.",
+            _ => "Put this game's updates, DLC and mods in one ISO with it, for RPCS3.",
+        };
+    }
+
     private void RefreshKeys(JobItemViewModel? row)
     {
+        RefreshPs3AddOns();
         ShowsWiiUKeys = row is not null && (row.SystemId == "wii-u" || row.Target?.Kind == TargetKind.Wua);
         var rows = _page.Selected.Append(row).OfType<JobItemViewModel>().Distinct().ToList();
         ShowsThreeDsKeys = rows.Any(ThreeDsNeedsKeys);

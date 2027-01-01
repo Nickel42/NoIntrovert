@@ -215,6 +215,14 @@
                             </WrapPanel>
                         </StackPanel>
 
+                        <!-- PS3: which updates, DLC and mods go into the disc's ISO (Ps3AddOnsDialog) -->
+                        <StackPanel x:Name="Ps3AddOns" Spacing="4" IsVisible="{Binding ShowsPs3AddOns}">
+                            <Border Classes="divider" />
+                            <TextBlock Text="UPDATES, DLC AND MODS" Classes="head" />
+                            <TextBlock Classes="hint" Text="{Binding Ps3AddOnsText}" TextWrapping="Wrap" />
+                            <Button Classes="tool" Content="Choose updates, DLC and mods…" Command="{Binding ChoosePs3AddOnsCommand}" Margin="0,0,0,6" />
+                        </StackPanel>
+
                         <!-- PS Vita: games and DLC need a zRIF (also in Settings › Keys); the package keys are built in -->
                         <StackPanel x:Name="VitaZrif" Spacing="4" IsVisible="{Binding ShowsVitaZrif}">
                             <Border Classes="divider" />

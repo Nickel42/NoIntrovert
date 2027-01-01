@@ -24,13 +24,14 @@ public static class SystemDetector
         var f = set.Format;
         if (KnownFormats.WiiUInputs.Contains(f) || set.Holds(KnownFormats.WiiUBuildable)) return "wii-u";
         if (f == KnownFormats.VitaFolder || f == KnownFormats.VitaPkg) return "playstation-vita";
-        if (f == KnownFormats.Ps3Folder) return "playstation-3";
+        if (f == KnownFormats.Ps3Folder || f == KnownFormats.Ps3Installed || f == KnownFormats.Ps3Pkg) return "playstation-3";
         if (f == KnownFormats.XboxPackage) return "xbox-360";
 
         if (KnownFormats.Archives.Contains(f))
         {
             // R5: in an arcade folder a zip is a romset, whatever its files are called.
             if (FromFolders(set.Primary, root, s => s.Follows("R5")) is { } arcade) return arcade;
+            if (set.Holds(KnownFormats.Ps3Contents)) return "playstation-3";
             var members = ArchivePeek.Members(set.Primary);
             if (members is null || members.Count == 0) return FromFolders(set.Primary, root, null);
             // The archive's system is that of the files in it that say one; the rest (readme, nfo) don't count.

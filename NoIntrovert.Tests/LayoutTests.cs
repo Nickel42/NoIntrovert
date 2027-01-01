@@ -537,6 +537,7 @@ static class LayoutTests
         }));
 
         UxLayoutTests.Run(test, f, Dispatch);
+        Ps3PickerLayoutTests.Run(test, f, Dispatch, dir("layout-ps3"), screenshots);
         ConventionsTests.RunLayout(test, f, Dispatch);
         ActivityTests.RunLayout(test, f, Dispatch, screenshots);
         OptUxTests.RunLayout(test, f, Dispatch, screenshots);

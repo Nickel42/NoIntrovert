@@ -165,17 +165,19 @@ public static class Ps3Jobs
     }
 
     /// <summary>The library's stages as the job's own, and its progress.</summary>
-    private static InlineProgress<OperationProgress> ProgressFor(JobContext c, string writing) => new(p =>
+    internal static InlineProgress<OperationProgress> ProgressFor(JobContext c, string writing, IJobReport? to = null) => new(p =>
     {
-        c.Report.SetStage(p.Stage switch
+        var report = to ?? c.Report;
+        report.SetStage(p.Stage switch
         {
             OperationStage.CheckingKey => "Checking the disc key",
             OperationStage.Writing => writing,
             OperationStage.Extracting => "Extracting",
+            OperationStage.Opening => "Reading",
             OperationStage.Verifying => "Verifying",
             _ => p.Stage.ToString(),
         });
-        if (p.Fraction is { } f) c.Report.SetProgress(f);
+        if (p.Fraction is { } f) report.SetProgress(f);
     });
 
     /// <summary>

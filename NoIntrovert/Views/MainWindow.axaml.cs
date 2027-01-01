@@ -249,6 +249,8 @@ public partial class MainWindow : SukiWindow, IDialogs
     public Task<bool> ConfirmAsync(string title, string message, string yes, string no, bool destructive = false) =>
         new ConfirmDialog(title, message, yes, no, destructive).ShowDialog<bool>(this);
 
+    public Task ChoosePs3AddOnsAsync(Ps3AddOnsViewModel picker) => new Ps3AddOnsDialog(picker).ShowDialog(this);
+
     public async Task SetClipboardAsync(string text)
     {
         if (Clipboard is { } clipboard)
