@@ -49,7 +49,7 @@
 
 .PARAMETER Dest
     Where the converted files go, as an ES-DE tree; emptied at the start of each run. Default: test-dest
-    beside -Source.
+    beside -Source. A folder that has files in it and wasn't made by this script is refused.
 
 .PARAMETER Out
     Where to put this run's results. Default: test-results\<date-time> in the repo (git ignores it).
@@ -239,6 +239,13 @@ foreach ($keep in @(@{ Name = '-Source'; Path = $SourceRoot }, @{ Name = 'the re
     if ((& $sameAs $DestRoot $keep.Path) -or (Test-Inside $keep.Path $DestRoot)) { throw "-Dest ($DestRoot) is or holds $($keep.Name); it's emptied when a run starts. Choose another folder." }
 }
 if (Test-Inside $DestRoot $SourceRoot) { throw "-Dest is inside -Source; its files would be tested as games. Choose another folder." }
+# A run leaves this file in the -Dest it makes. A folder with files but without it is someone else's: never emptied.
+$DestMarker = Join-Path $DestRoot '.noi-test-dest'
+if (Test-Path -LiteralPath $DestRoot -PathType Leaf) { throw "-Dest ($DestRoot) is a file. Choose a folder." }
+if ((Test-Path -LiteralPath $DestRoot) -and -not (Test-Path -LiteralPath $DestMarker -PathType Leaf) -and
+    @(Get-ChildItem -LiteralPath $DestRoot -Force | Select-Object -First 1).Count) {
+    throw "-Dest ($DestRoot) has files in it and wasn't made by this script (no .noi-test-dest file), so it won't be emptied. Choose a new or empty folder, or empty it yourself."
+}
 $DestRoms = Join-Path $DestRoot 'roms'
 $DestUnsorted = Join-Path $DestRoot '_unsorted'
 # Each noi call writes into a work folder on the same drive as -Dest, then its files are moved into place.
@@ -403,10 +410,14 @@ function Test-Done($Game, [string] $Test, [string] $Preset = '') {
 #  test-dest
 # ================================================================================================
 
-function Clear-Dest {
-    if (Test-Path -LiteralPath $DestRoot) {
+function Initialize-Dest([switch] $Keep) {
+    $null = New-Item -ItemType Directory -Force -Path $DestRoot
+    # The marker goes in first and stays while emptying, so a run stopped halfway can still be started again.
+    Set-Content -LiteralPath $DestMarker -Encoding ASCII -Value 'Made by scripts\test-roms.ps1, which empties this folder each time a run starts. Keep nothing here.'
+    if (-not $Keep) {
         Write-Host "Emptying $DestRoot..."
-        Get-ChildItem -LiteralPath $DestRoot -Force | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+        Get-ChildItem -LiteralPath $DestRoot -Force | Where-Object { $_.Name -ne '.noi-test-dest' } |
+            ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
     }
     $null = New-Item -ItemType Directory -Force -Path $DestRoms
 }
@@ -776,7 +787,7 @@ try { $null = $info.AppendLine((& $NoiPath db --no-color 2>&1 | Out-String).Trim
 $ErrorActionPreference = 'Stop'
 Set-Content -LiteralPath (Join-Path $Out 'run-info.txt') -Value $info.ToString() -Encoding UTF8
 
-if ($Resume) { $null = New-Item -ItemType Directory -Force -Path $DestRoms } else { Clear-Dest }
+Initialize-Dest -Keep:$Resume
 $null = New-Item -ItemType Directory -Force -Path $WorkRoot
 
 $games = @(Get-Games)

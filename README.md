@@ -414,7 +414,8 @@ test: `info`, `verify`, `convert` once for each preset noi offers for the file,
 What noi makes lands in `test-dest` (beside test-src, or `-Dest <folder>`) as an
 ES-DE tree with a folder per preset, e.g. `test-dest\roms\psx\chd-standard\`,
 so each result can be opened in an emulator; point ES-DE's ROM directory at
-`test-dest\roms`. test-dest is emptied when a run starts.
+`test-dest\roms`. test-dest is emptied when a run starts;
+a folder that already has files and wasn't made by the script is refused.
 Every call's result, time, sizes and message go to `test-results\<date-time>\results.csv`
 (with `matrix.csv` for one row per game, `summary.txt`, and each call's log).
 Run with `-Baseline <earlier run folder>` to list what got better or worse.
